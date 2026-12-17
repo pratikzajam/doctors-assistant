@@ -1,3 +1,4 @@
+import 'reflect-metadata';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -94,3 +95,6 @@ export function createApp() {
 
   return app;
 }
+
+const app: express.Express = createApp();
+export default app;
