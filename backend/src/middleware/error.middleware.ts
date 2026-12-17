@@ -22,7 +22,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
         code: 'UPLOAD_ERROR',
         message:
           err.code === 'LIMIT_FILE_SIZE'
-            ? 'Uploaded file exceeds the 15 MB maximum limit'
+            ? 'Uploaded file exceeds the 4.5 MB maximum limit'
             : err.message,
       },
     });

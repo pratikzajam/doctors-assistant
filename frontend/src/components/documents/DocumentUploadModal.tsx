@@ -18,7 +18,8 @@ interface DocumentUploadModalProps {
   consultations?: Consultation[];
 }
 
-const MAX_BYTES = 15 * 1024 * 1024;
+// Keep multipart/form-data payload within Vercel Serverless Functions' 4.5 MB body limit.
+const MAX_BYTES = 4_500_000;
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 
 const EMPTY_PATIENTS: Patient[] = [];
@@ -75,7 +76,9 @@ export function DocumentUploadModal({
       return;
     }
     if (chosen.size > MAX_BYTES) {
-      setError('File exceeds the 15 MB maximum limit.');
+      setError(
+        'File exceeds the 4.5 MB maximum upload limit. Please compress or split files larger than 4.5 MB.',
+      );
       setFile(null);
       return;
     }
@@ -129,7 +132,7 @@ export function DocumentUploadModal({
           <div>
             <h2 className="text-lg font-bold text-slate-900">Upload Medical Document</h2>
             <p className="text-xs text-slate-500">
-              Stored securely in Supabase Storage &amp; analysed by Gemini multimodal AI
+              Stored securely in Supabase Storage &amp; analysed by Gemini AI (max 4.5 MB per file)
             </p>
           </div>
           <button
@@ -237,7 +240,7 @@ export function DocumentUploadModal({
 
           <div>
             <label className="mb-1 block text-sm font-medium text-slate-700">
-              File (PDF, JPG, PNG — max 15 MB) *
+              File (PDF, JPG, PNG — max 4.5 MB) *
             </label>
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center transition-colors hover:border-teal-500 hover:bg-teal-50/40">
               <FileUp className="h-7 w-7 text-teal-600" />
@@ -246,8 +249,12 @@ export function DocumentUploadModal({
               </span>
               <span className="mt-1 text-xs text-slate-500">
                 {file
-                  ? `${(file.size / 1024).toFixed(1)} KB • ${file.type}`
-                  : 'Accepted formats: .pdf, .jpg, .jpeg, .png'}
+                  ? `${
+                      file.size >= 1_000_000
+                        ? `${(file.size / 1_000_000).toFixed(2)} MB`
+                        : `${(file.size / 1024).toFixed(1)} KB`
+                    } • ${file.type}`
+                  : 'Accepted formats: .pdf, .jpg, .jpeg, .png • Max size: 4.5 MB'}
               </span>
               <input
                 type="file"
@@ -256,6 +263,9 @@ export function DocumentUploadModal({
                 className="hidden"
               />
             </label>
+            <p className="mt-1.5 text-xs text-slate-500">
+              Maximum upload size is 4.5 MB per document.
+            </p>
           </div>
 
           <label className="flex items-center gap-2 text-sm text-slate-700">

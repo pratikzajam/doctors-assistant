@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { MulterError } from 'multer';
 import { ZodError, z } from 'zod';
 import {
+  MAX_DOCUMENT_SIZE_BYTES,
   normalizeMimeType,
   validateFileMagicBytes,
 } from '../src/middleware/upload.middleware';
@@ -64,10 +65,15 @@ test('errorHandler maps ZodError, MulterError, AppError subclasses, and unknown 
   assert.equal((zodMock.state.body as { error: { code: string } }).error.code, 'VALIDATION_ERROR');
 
   // Multer LIMIT_FILE_SIZE -> 400
+  assert.equal(MAX_DOCUMENT_SIZE_BYTES, 4_500_000);
   const multerMock = createMockResponse();
   errorHandler(new MulterError('LIMIT_FILE_SIZE'), req, multerMock.res, next);
   assert.equal(multerMock.state.statusCode, 400);
   assert.equal((multerMock.state.body as { error: { code: string } }).error.code, 'UPLOAD_ERROR');
+  assert.equal(
+    (multerMock.state.body as { error: { message: string } }).error.message,
+    'Uploaded file exceeds the 4.5 MB maximum limit',
+  );
 
   // AppError subclasses
   const cases = [

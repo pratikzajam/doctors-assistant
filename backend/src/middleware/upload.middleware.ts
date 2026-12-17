@@ -1,7 +1,8 @@
 import multer from 'multer';
 import { BadRequestError } from '../utils/errors';
 
-export const MAX_DOCUMENT_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
+// 4.5 MB decimal leaves headroom for multipart/form-data fields under Vercel's 4.5 MiB payload cap.
+export const MAX_DOCUMENT_SIZE_BYTES = 4_500_000; // 4.5 MB
 
 const ALLOWED_MIME_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/jpg', 'image/png']);
 

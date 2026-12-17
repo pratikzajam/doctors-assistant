@@ -57,7 +57,7 @@ sequenceDiagram
 
   Doctor->>UI: Select patient & upload PDF/JPG/PNG
   UI->>API: POST /api/documents/upload (multipart/form-data)
-  API->>API: Validate MIME, 15 MB limit & magic bytes
+  API->>API: Validate MIME, 4.5 MB limit & magic bytes
   API->>Storage: Upload original file (patients/patientId/timestamp-name)
   API->>DB: Insert medical_documents (status = PENDING)
   API->>Gemini: Multimodal extract (inlineData + safety prompt)
