@@ -203,9 +203,10 @@ export function PatientsPage() {
                     aria-label={`Delete ${patient.fullName}`}
                     title="Delete patient"
                     onClick={() => setPatientToDelete(patient)}
-                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                    className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/60 px-2.5 py-1 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100"
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Delete</span>
                   </button>
                   <Link
                     to={`/patients/${patient.id}`}
