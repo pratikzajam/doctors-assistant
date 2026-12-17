@@ -2,6 +2,7 @@ import { NextFunction, Response } from 'express';
 import { AuthenticatedRequest } from '../../middleware/auth.middleware';
 import {
   createPatient,
+  deletePatient,
   getPatientById,
   getPatientHistory,
   listPatients,
@@ -96,6 +97,22 @@ export async function getPatientHistoryHandler(
     res.status(200).json({
       success: true,
       data: history,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deletePatientHandler(
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    await deletePatient(req.params.id as string, req.user!.id, req.user!.role);
+    res.status(200).json({
+      success: true,
+      data: { deleted: true },
     });
   } catch (error) {
     next(error);

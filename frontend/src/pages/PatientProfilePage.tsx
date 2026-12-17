@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
   AlertCircle,
@@ -13,10 +13,12 @@ import {
   MapPin,
   Phone,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { patientsApi } from '../api/patients.api';
 import { getApiErrorMessage } from '../api/client';
 import { Consultation, MedicalDocument, PatientHistoryResponse } from '../types';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { PatientFormModal } from '../components/patients/PatientFormModal';
 import { ConsultationFormModal } from '../components/consultations/ConsultationFormModal';
 import { ConsultationCard } from '../components/consultations/ConsultationCard';
@@ -30,12 +32,16 @@ type ProfileTab = 'timeline' | 'consultations' | 'documents' | 'observations' | 
 
 export function PatientProfilePage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [history, setHistory] = useState<PatientHistoryResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProfileTab>('consultations');
 
   const [editPatientOpen, setEditPatientOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deletingPatient, setDeletingPatient] = useState(false);
   const [consultationModalOpen, setConsultationModalOpen] = useState(false);
   const [editingConsultation, setEditingConsultation] = useState<Consultation | null>(null);
   const [uploadDocOpen, setUploadDocOpen] = useState(false);
@@ -95,6 +101,21 @@ export function PatientProfilePage() {
     { id: 'ai', label: 'AI Assistant', icon: Bot },
   ];
 
+  const handleDeletePatient = async () => {
+    if (!id) return;
+    setDeletingPatient(true);
+    setDeleteError(null);
+    try {
+      await patientsApi.remove(id);
+      navigate('/patients', { replace: true });
+    } catch (err) {
+      setDeleteError(getApiErrorMessage(err, 'Failed to delete patient'));
+      setDeleteConfirmOpen(false);
+    } finally {
+      setDeletingPatient(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -118,6 +139,17 @@ export function PatientProfilePage() {
           <button
             type="button"
             onClick={() => {
+              setDeleteError(null);
+              setDeleteConfirmOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-sm font-medium text-rose-700 hover:bg-rose-50"
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Patient
+          </button>
+          <button
+            type="button"
+            onClick={() => {
               setEditingConsultation(null);
               setConsultationModalOpen(true);
             }}
@@ -128,6 +160,13 @@ export function PatientProfilePage() {
           </button>
         </div>
       </div>
+
+      {deleteError && (
+        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{deleteError}</span>
+        </div>
+      )}
 
       {/* Patient Demographics & Clinical Summary Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
@@ -399,6 +438,18 @@ export function PatientProfilePage() {
           setReviewingDoc(updated);
           loadHistory();
         }}
+      />
+
+      <ConfirmDialog
+        isOpen={deleteConfirmOpen}
+        title={`Delete ${patient.fullName}?`}
+        description="This permanently removes the patient record along with all consultations, uploaded medical documents, observations, and AI assistant conversations. This action cannot be undone."
+        confirmLabel="Delete Patient"
+        loading={deletingPatient}
+        onCancel={() => {
+          if (!deletingPatient) setDeleteConfirmOpen(false);
+        }}
+        onConfirm={handleDeletePatient}
       />
     </div>
   );

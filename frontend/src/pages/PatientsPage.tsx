@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ArrowRight, Plus, Search, UserPlus, Users } from 'lucide-react';
+import { AlertCircle, ArrowRight, Plus, Search, Trash2, UserPlus, Users } from 'lucide-react';
 import { patientsApi } from '../api/patients.api';
 import { getApiErrorMessage } from '../api/client';
 import { Patient } from '../types';
 import { PatientFormModal } from '../components/patients/PatientFormModal';
+import { ConfirmDialog } from '../components/common/ConfirmDialog';
 
 function calculateAge(dob: string): number {
   const birth = new Date(dob);
@@ -23,6 +24,8 @@ export function PatientsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [patientToDelete, setPatientToDelete] = useState<Patient | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadPatients = useCallback(async (query?: string) => {
     setLoading(true);
@@ -44,6 +47,22 @@ export function PatientsPage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     loadPatients(searchTerm);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!patientToDelete) return;
+    setDeleting(true);
+    setError(null);
+    try {
+      await patientsApi.remove(patientToDelete.id);
+      setPatients((prev) => prev.filter((p) => p.id !== patientToDelete.id));
+      setPatientToDelete(null);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to delete patient'));
+      setPatientToDelete(null);
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
@@ -178,13 +197,24 @@ export function PatientsPage() {
                 <span className="text-[11px] text-slate-400">
                   Added {new Date(patient.createdAt).toLocaleDateString()}
                 </span>
-                <Link
-                  to={`/patients/${patient.id}`}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
-                >
-                  Open Profile
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label={`Delete ${patient.fullName}`}
+                    title="Delete patient"
+                    onClick={() => setPatientToDelete(patient)}
+                    className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                  <Link
+                    to={`/patients/${patient.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline"
+                  >
+                    Open Profile
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </div>
             </div>
           ))}
@@ -195,6 +225,18 @@ export function PatientsPage() {
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         onSaved={() => loadPatients(searchTerm)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(patientToDelete)}
+        title={`Delete ${patientToDelete?.fullName ?? 'patient'}?`}
+        description="This permanently removes the patient record along with all consultations, uploaded medical documents, observations, and AI assistant conversations. This action cannot be undone."
+        confirmLabel="Delete Patient"
+        loading={deleting}
+        onCancel={() => {
+          if (!deleting) setPatientToDelete(null);
+        }}
+        onConfirm={handleConfirmDelete}
       />
     </div>
   );

@@ -56,13 +56,70 @@ test('Authenticated HTTP routes validate payloads and enforce doctor-patient iso
       'Content-Type': 'application/json',
     };
 
-    // 1. Cross-doctor patient access must return 403 Forbidden
+    // 1. Cross-doctor patient access & delete must return 403 Forbidden
     const crossDoctorRes = await fetch(`${baseUrl}/api/patients/${patientId}`, { headers });
     assert.equal(crossDoctorRes.status, 403);
+
+    const crossDoctorDeleteRes = await fetch(`${baseUrl}/api/patients/${patientId}`, {
+      method: 'DELETE',
+      headers,
+    });
+    assert.equal(crossDoctorDeleteRes.status, 403);
 
     // 2. Non-UUID patient param must return 400
     const badIdRes = await fetch(`${baseUrl}/api/patients/not-a-uuid`, { headers });
     assert.equal(badIdRes.status, 400);
+
+    const badDeleteIdRes = await fetch(`${baseUrl}/api/patients/not-a-uuid`, {
+      method: 'DELETE',
+      headers,
+    });
+    assert.equal(badDeleteIdRes.status, 400);
+
+    // 2b. Authorized doctor can delete their own patient
+    const ownPatientId = '44444444-4444-4444-8444-444444444444';
+    let removedPatientId: string | null = null;
+    AppDataSource.getRepository = ((entity: { name?: string }) => {
+      if (entity?.name === 'User') {
+        return {
+          findOne: async () => ({
+            id: doctorId,
+            email: 'doc@clinic.demo',
+            fullName: 'Dr. Mock',
+            role: UserRole.DOCTOR,
+            specialization: 'Internal Medicine',
+            licenseNumber: null,
+          }),
+        };
+      }
+      if (entity?.name === 'Patient') {
+        return {
+          findOne: async () => ({
+            id: ownPatientId,
+            patientCode: 'PAT-1001',
+            doctorId,
+            fullName: 'Own Patient',
+          }),
+          remove: async (p: { id: string }) => {
+            removedPatientId = p.id;
+            return p;
+          },
+        };
+      }
+      if (entity?.name === 'MedicalDocument') {
+        return {
+          find: async () => [],
+        };
+      }
+      return { findOne: async () => null };
+    }) as never;
+
+    const deleteOkRes = await fetch(`${baseUrl}/api/patients/${ownPatientId}`, {
+      method: 'DELETE',
+      headers,
+    });
+    assert.equal(deleteOkRes.status, 200);
+    assert.equal(removedPatientId, ownPatientId);
 
     // 3. Invalid create-patient payload must return 400
     const badPatientRes = await fetch(`${baseUrl}/api/patients`, {

@@ -48,4 +48,8 @@ export const patientsApi = {
     );
     return res.data.data;
   },
+
+  async remove(id: string): Promise<void> {
+    await apiClient.delete(`/patients/${id}`);
+  },
 };

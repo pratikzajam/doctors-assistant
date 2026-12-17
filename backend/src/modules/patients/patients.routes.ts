@@ -3,6 +3,7 @@ import { authenticate } from '../../middleware/auth.middleware';
 import { validate } from '../../middleware/validate.middleware';
 import {
   createPatientHandler,
+  deletePatientHandler,
   getPatientHandler,
   getPatientHistoryHandler,
   listPatientsHandler,
@@ -28,5 +29,6 @@ router.patch(
   updatePatientHandler,
 );
 router.get('/:id/history', validate({ params: patientIdParamsSchema }), getPatientHistoryHandler);
+router.delete('/:id', validate({ params: patientIdParamsSchema }), deletePatientHandler);
 
 export default router;

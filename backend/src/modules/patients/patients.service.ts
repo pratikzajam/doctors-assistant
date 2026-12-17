@@ -4,6 +4,7 @@ import { Consultation } from '../../entities/consultation.entity';
 import { MedicalDocument } from '../../entities/medical-document.entity';
 import { MedicalObservation } from '../../entities/medical-observation.entity';
 import { UserRole } from '../../entities/enums';
+import { deleteDocumentsFromStorage } from '../../services/supabase.service';
 import { ConflictError } from '../../utils/errors';
 import { verifyPatientAccess } from '../../utils/ownership';
 import { CreatePatientInput, UpdatePatientInput } from './patients.schema';
@@ -201,4 +202,18 @@ export async function getPatientHistory(patientId: string, userId: string, userR
     observations,
     timeline,
   };
+}
+
+export async function deletePatient(patientId: string, userId: string, userRole: UserRole) {
+  const patient = await verifyPatientAccess(patientId, userId, userRole);
+
+  const documentRepo = AppDataSource.getRepository(MedicalDocument);
+  const documents = await documentRepo.find({
+    where: { patientId },
+    select: { id: true, storagePath: true },
+  });
+  const storagePaths = documents.map((d) => d.storagePath).filter(Boolean);
+
+  await AppDataSource.getRepository(Patient).remove(patient);
+  await deleteDocumentsFromStorage(storagePaths);
 }

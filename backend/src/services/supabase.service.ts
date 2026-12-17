@@ -122,14 +122,20 @@ export async function downloadDocumentFromStorage(storagePath: string): Promise<
   return Buffer.from(arrayBuffer);
 }
 
-export async function deleteDocumentFromStorage(storagePath: string): Promise<void> {
-  if (!env.SUPABASE_URL || !getSupabaseSecretKey()) return;
+export async function deleteDocumentsFromStorage(storagePaths: string[]): Promise<void> {
+  const validPaths = storagePaths.filter((p) => Boolean(p && p.trim()));
+  if (validPaths.length === 0 || !env.SUPABASE_URL || !getSupabaseSecretKey()) return;
+
   const client = getSupabaseClient();
   const { error } = await client.storage
     .from(env.SUPABASE_STORAGE_BUCKET)
-    .remove([storagePath]);
+    .remove(validPaths);
 
   if (error) {
-    console.warn(`Warning: failed to remove storage object ${storagePath}: ${error.message}`);
+    console.warn(`Warning: failed to remove storage objects: ${error.message}`);
   }
+}
+
+export async function deleteDocumentFromStorage(storagePath: string): Promise<void> {
+  await deleteDocumentsFromStorage([storagePath]);
 }
