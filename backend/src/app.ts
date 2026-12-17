@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import { AppDataSource } from './config/data-source';
 import { env } from './config/env';
 import authRoutes from './modules/auth/auth.routes';
 import patientsRoutes from './modules/patients/patients.routes';
@@ -12,13 +13,37 @@ import aiRoutes from './modules/ai/ai.routes';
 import dashboardRoutes from './modules/dashboard/dashboard.routes';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 
+let dbInitPromise: Promise<void> | null = null;
+
+async function ensureDbConnection(): Promise<void> {
+  if (AppDataSource.isInitialized || !env.DATABASE_URL) {
+    return;
+  }
+
+  if (!dbInitPromise) {
+    dbInitPromise = AppDataSource.initialize()
+      .then(() => {
+        console.log('Connected to PostgreSQL via TypeORM');
+      })
+      .catch((err) => {
+        dbInitPromise = null;
+        throw err;
+      });
+  }
+
+  await dbInitPromise;
+}
+
 export function createApp() {
   const app = express();
+  const corsOrigins = env.CORS_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
 
   app.use(helmet());
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
+      origin: corsOrigins.includes('*') ? true : corsOrigins,
       credentials: true,
     }),
   );
@@ -39,6 +64,22 @@ export function createApp() {
       },
     });
   });
+
+  if (process.env.VERCEL && env.NODE_ENV !== 'test') {
+    app.use('/api', async (req, _res, next) => {
+      if (req.path === '/health') {
+        next();
+        return;
+      }
+
+      try {
+        await ensureDbConnection();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    });
+  }
 
   app.use('/api/auth', authRoutes);
   app.use('/api/patients', patientsRoutes);
